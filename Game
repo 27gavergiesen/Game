@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Simple Racing Game</title>
+  <style>
+    body { margin:0; background:#111; color:white; font-family:sans-serif; text-align:center; }
+    canvas { background:#333; display:block; margin:0 auto; }
+    #menu { margin:10px; }
+    button { margin:5px; padding:10px; }
+  </style>
+</head>
+<body>
+
+<h2>🏎️ Racing Game</h2>
+<div id="menu"></div>
+<canvas id="game" width="500" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const cars = {
+  "Speedster": { speed:6, handling:4, color:"red" },
+  "Balanced": { speed:4, handling:6, color:"blue" },
+  "Tank": { speed:3, handling:8, color:"green" }
+};
+
+const maps = {
+  "City": { bg:"#444", obstacleRate:0.02 },
+  "Highway": { bg:"#222", obstacleRate:0.01 },
+  "Chaos": { bg:"#555", obstacleRate:0.04 }
+};
+
+let player, obstacles, keys = {}, gameRunning=false;
+
+function showMenu(){
+  let html = "<h3>Select Car</h3>";
+  for(let c in cars){
+    html += `<button onclick="selectCar('${c}')">${c}</button>`;
+  }
+  html += "<h3>Select Map</h3>";
+  for(let m in maps){
+    html += `<button onclick="selectMap('${m}')">${m}</button>`;
+  }
+  document.getElementById('menu').innerHTML = html;
+}
+
+let selectedCar=null, selectedMap=null;
+
+function selectCar(c){ selectedCar=c; startIfReady(); }
+function selectMap(m){ selectedMap=m; startIfReady(); }
+
+function startIfReady(){
+  if(selectedCar && selectedMap){ startGame(); }
+}
+
+function startGame(){
+  const car = cars[selectedCar];
+  const map = maps[selectedMap];
+  player = { x:250, y:500, width:30, height:50, ...car };
+  obstacles = [];
+  gameRunning=true;
+  gameLoop();
+}
+
+function spawnObstacle(rate){
+  if(Math.random() < rate){
+    obstacles.push({ x:Math.random()*470, y:0, width:30, height:50 });
+  }
+}
+
+function update(){
+  const map = maps[selectedMap];
+  spawnObstacle(map.obstacleRate);
+
+  if(keys['ArrowLeft']) player.x -= player.handling;
+  if(keys['ArrowRight']) player.x += player.handling;
+
+  player.x = Math.max(0, Math.min(470, player.x));
+
+  obstacles.forEach(o => o.y += player.speed);
+
+  // collision
+  for(let o of obstacles){
+    if(player.x < o.x+o.width && player.x+player.width > o.x &&
+       player.y < o.y+o.height && player.y+player.height > o.y){
+      gameRunning=false;
+      alert("💥 Crash! Refresh to play again.");
+    }
+  }
+
+  obstacles = obstacles.filter(o => o.y < 600);
+}
+
+function draw(){
+  const map = maps[selectedMap];
+  ctx.fillStyle = map.bg;
+  ctx.fillRect(0,0,500,600);
+
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+
+  ctx.fillStyle = "white";
+  obstacles.forEach(o => ctx.fillRect(o.x, o.y, o.width, o.height));
+}
+
+function gameLoop(){
+  if(!gameRunning) return;
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('keydown', e => keys[e.key]=true);
+window.addEventListener('keyup', e => keys[e.key]=false);
+
+showMenu();
+</script>
+
+</body>
+</html>
